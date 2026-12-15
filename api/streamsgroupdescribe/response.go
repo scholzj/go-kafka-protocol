@@ -15,16 +15,19 @@ type StreamsGroupDescribeResponse struct {
 }
 
 type StreamsGroupDescribeResponseGroup struct {
-	ErrorCode            int16                                      // The describe error, or 0 if there was no error. (versions: 0+)
-	ErrorMessage         *string                                    // The top-level error message, or null if there was no error. (versions: 0+, nullable: 0+)
-	GroupId              *string                                    // The group ID string. (versions: 0+)
-	GroupState           *string                                    // The group state string, or the empty string. (versions: 0+)
-	GroupEpoch           int32                                      // The group epoch. (versions: 0+)
-	AssignmentEpoch      int32                                      // The assignment epoch. (versions: 0+)
-	Topology             *StreamsGroupDescribeResponseGroupTopology // The topology metadata currently initialized for the streams application. Can be null in case of a describe error. (versions: 0+, nullable: 0+)
-	Members              *[]StreamsGroupDescribeResponseGroupMember // The members. (versions: 0+)
-	AuthorizedOperations int32                                      // 32-bit bitfield to represent authorized operations for this group. (versions: 0+)
-	rawTaggedFields      *[]protocol.TaggedField
+	ErrorCode                 int16                                                 // The describe error, or 0 if there was no error. (versions: 0+)
+	ErrorMessage              *string                                               // The top-level error message, or null if there was no error. (versions: 0+, nullable: 0+)
+	GroupId                   *string                                               // The group ID string. (versions: 0+)
+	GroupState                *string                                               // The group state string, or the empty string. (versions: 0+)
+	GroupEpoch                int32                                                 // The group epoch. (versions: 0+)
+	AssignmentEpoch           int32                                                 // The assignment epoch. (versions: 0+)
+	Topology                  *StreamsGroupDescribeResponseGroupTopology            // The topology metadata currently initialized for the streams application. Can be null in case of a describe error. (versions: 0+, nullable: 0+)
+	Members                   *[]StreamsGroupDescribeResponseGroupMember            // The members. (versions: 0+)
+	AuthorizedOperations      int32                                                 // 32-bit bitfield to represent authorized operations for this group. (versions: 0+)
+	TopologyDescription       *StreamsGroupDescribeResponseGroupTopologyDescription // The full topology description for this group. Non-null if and only if TopologyDescriptionStatus is AVAILABLE (3); null otherwise. (versions: 1+, nullable: 1+)
+	TopologyDescriptionStatus int8                                                  // The status of the topology description for this group, paired with TopologyDescription: 0=NOT_REQUESTED (client did not set IncludeTopologyDescription; TopologyDescription is null); 1=NOT_STORED (no description recorded for this group; TopologyDescription is null); 2=ERROR (broker failed to fetch the description, see broker logs; TopologyDescription is null); 3=AVAILABLE (TopologyDescription is non-null and carries the description). (versions: 1+)
+	AssignorName              *string                                               // The task assignor that the group coordinator will use for the next assignment computation. This may differ from the assignor that computed the current assignment, because changing the assignor configuration does not trigger a rebalance. Null in case of a describe error. (versions: 1+, nullable: 1+)
+	rawTaggedFields           *[]protocol.TaggedField
 }
 
 type StreamsGroupDescribeResponseGroupTopology struct {
@@ -162,6 +165,54 @@ type StreamsGroupDescribeResponseGroupMemberTargetAssignmentStandbyTask struct {
 type StreamsGroupDescribeResponseGroupMemberTargetAssignmentWarmupTask struct {
 	SubtopologyId   *string  // The subtopology identifier. (versions: 0+)
 	Partitions      *[]int32 // The partitions of the input topics processed by this member. (versions: 0+)
+	rawTaggedFields *[]protocol.TaggedField
+}
+
+type StreamsGroupDescribeResponseGroupTopologyDescription struct {
+	Subtopologies   *[]StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie // The subtopologies that make up this topology. (versions: 1+)
+	GlobalStores    *[]StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore  // Global state stores used by this topology. (versions: 1+)
+	rawTaggedFields *[]protocol.TaggedField
+}
+
+type StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie struct {
+	SubtopologyId   *string                                                                 // The subtopology identifier, unique within the topology. (versions: 1+)
+	Nodes           *[]StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode // The processing nodes in this subtopology. (versions: 1+)
+	rawTaggedFields *[]protocol.TaggedField
+}
+
+type StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode struct {
+	Name            *string   // The name of this node (e.g., KSTREAM-SOURCE-0000000000). (versions: 1+)
+	NodeType        int8      // The type of this node: 1=SOURCE, 2=PROCESSOR, 3=SINK. (versions: 1+)
+	SourceTopics    *[]string // The source topics this node reads from. Defined only for source nodes, may be empty if source topics are dynamically determined. (versions: 1+)
+	SinkTopic       *string   // The topic this node writes to. Defined only for sink nodes, may be null if sink topic is dynamically determined. (versions: 1+, nullable: 1+)
+	Stores          *[]string // The state store names accessed by this node. Defined only for processor nodes. (versions: 1+)
+	Successors      *[]string // The names of successor nodes in the processing graph. Predecessor relationships are reconstructed from this field. (versions: 1+)
+	rawTaggedFields *[]protocol.TaggedField
+}
+
+type StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore struct {
+	Source          *StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource    // The source node providing data to the global store. (versions: 1+)
+	Processor       *StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor // The processor node that populates the global store. (versions: 1+)
+	rawTaggedFields *[]protocol.TaggedField
+}
+
+type StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource struct {
+	Name            *string   // The name of this node (e.g., KSTREAM-SOURCE-0000000000). (versions: 1+)
+	NodeType        int8      // The type of this node: 1=SOURCE, 2=PROCESSOR, 3=SINK. (versions: 1+)
+	SourceTopics    *[]string // The source topics this node reads from. Defined only for source nodes, may be empty if source topics are dynamically determined. (versions: 1+)
+	SinkTopic       *string   // The topic this node writes to. Defined only for sink nodes, may be null if sink topic is dynamically determined. (versions: 1+, nullable: 1+)
+	Stores          *[]string // The state store names accessed by this node. Defined only for processor nodes. (versions: 1+)
+	Successors      *[]string // The names of successor nodes in the processing graph. Predecessor relationships are reconstructed from this field. (versions: 1+)
+	rawTaggedFields *[]protocol.TaggedField
+}
+
+type StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor struct {
+	Name            *string   // The name of this node (e.g., KSTREAM-SOURCE-0000000000). (versions: 1+)
+	NodeType        int8      // The type of this node: 1=SOURCE, 2=PROCESSOR, 3=SINK. (versions: 1+)
+	SourceTopics    *[]string // The source topics this node reads from. Defined only for source nodes, may be empty if source topics are dynamically determined. (versions: 1+)
+	SinkTopic       *string   // The topic this node writes to. Defined only for sink nodes, may be null if sink topic is dynamically determined. (versions: 1+, nullable: 1+)
+	Stores          *[]string // The state store names accessed by this node. Defined only for processor nodes. (versions: 1+)
+	Successors      *[]string // The names of successor nodes in the processing graph. Predecessor relationships are reconstructed from this field. (versions: 1+)
 	rawTaggedFields *[]protocol.TaggedField
 }
 
@@ -336,6 +387,42 @@ func (res *StreamsGroupDescribeResponse) groupsEncoder(w io.Writer, value Stream
 		return err
 	}
 
+	// TopologyDescription (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.TopologyDescription == nil {
+			if err := protocol.WriteInt8(w, -1); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteInt8(w, 1); err != nil {
+				return err
+			}
+			if err := res.topologyDescriptionEncoder(w, *value.TopologyDescription); err != nil {
+				return err
+			}
+		}
+	}
+
+	// TopologyDescriptionStatus (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if err := protocol.WriteInt8(w, value.TopologyDescriptionStatus); err != nil {
+			return err
+		}
+	}
+
+	// AssignorName (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactString(w, value.AssignorName); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteNullableString(w, value.AssignorName); err != nil {
+				return err
+			}
+		}
+	}
+
 	// Tagged fields
 	if isResponseFlexible(res.ApiVersion) {
 		rawTaggedFields := []protocol.TaggedField{}
@@ -458,6 +545,49 @@ func (res *StreamsGroupDescribeResponse) groupsDecoder(r io.Reader) (StreamsGrou
 		return streamsgroupdescriberesponsegroup, err
 	}
 	streamsgroupdescriberesponsegroup.AuthorizedOperations = authorizedoperations
+
+	// TopologyDescription (versions: 1+)
+	if res.ApiVersion >= 1 {
+		topologydescriptionFlag, err := protocol.ReadInt8(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegroup, err
+		}
+		if topologydescriptionFlag >= 0 {
+			topologydescription, err := res.topologyDescriptionDecoder(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegroup, err
+			}
+			streamsgroupdescriberesponsegroup.TopologyDescription = &topologydescription
+		} else {
+			streamsgroupdescriberesponsegroup.TopologyDescription = nil
+		}
+	}
+
+	// TopologyDescriptionStatus (versions: 1+)
+	if res.ApiVersion >= 1 {
+		topologydescriptionstatus, err := protocol.ReadInt8(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegroup, err
+		}
+		streamsgroupdescriberesponsegroup.TopologyDescriptionStatus = topologydescriptionstatus
+	}
+
+	// AssignorName (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			assignorname, err := protocol.ReadNullableCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegroup, err
+			}
+			streamsgroupdescriberesponsegroup.AssignorName = assignorname
+		} else {
+			assignorname, err := protocol.ReadNullableString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegroup, err
+			}
+			streamsgroupdescriberesponsegroup.AssignorName = assignorname
+		}
+	}
 
 	// Tagged fields
 	if isResponseFlexible(res.ApiVersion) {
@@ -2581,6 +2711,890 @@ func (res *StreamsGroupDescribeResponse) streamsGroupDescribeResponseGroupMember
 	return streamsgroupdescriberesponsegroupmembertargetassignmentwarmuptask, nil
 }
 
+func (res *StreamsGroupDescribeResponse) topologyDescriptionEncoder(w io.Writer, value StreamsGroupDescribeResponseGroupTopologyDescription) error {
+	// Subtopologies (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Subtopologies == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescription.Subtopologies must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, res.streamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieEncoder, value.Subtopologies); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, res.streamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieEncoder, *value.Subtopologies); err != nil {
+				return err
+			}
+		}
+	}
+
+	// GlobalStores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.GlobalStores == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescription.GlobalStores must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, res.globalStoresEncoder, value.GlobalStores); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, res.globalStoresEncoder, *value.GlobalStores); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields := []protocol.TaggedField{}
+		if value.rawTaggedFields != nil {
+			rawTaggedFields = *value.rawTaggedFields
+		}
+		if err := protocol.WriteRawTaggedFields(w, rawTaggedFields); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (res *StreamsGroupDescribeResponse) topologyDescriptionDecoder(r io.Reader) (StreamsGroupDescribeResponseGroupTopologyDescription, error) {
+	streamsgroupdescriberesponsegrouptopologydescription := StreamsGroupDescribeResponseGroupTopologyDescription{}
+
+	// Subtopologies (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			subtopologies, err := protocol.ReadCompactArray(r, res.streamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieDecoder)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescription, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescription.Subtopologies = &subtopologies
+		} else {
+			subtopologies, err := protocol.ReadArray(r, res.streamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieDecoder)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescription, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescription.Subtopologies = &subtopologies
+		}
+	}
+
+	// GlobalStores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			globalstores, err := protocol.ReadCompactArray(r, res.globalStoresDecoder)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescription, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescription.GlobalStores = &globalstores
+		} else {
+			globalstores, err := protocol.ReadArray(r, res.globalStoresDecoder)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescription, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescription.GlobalStores = &globalstores
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescription, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescription.rawTaggedFields = &rawTaggedFields
+	}
+
+	return streamsgroupdescriberesponsegrouptopologydescription, nil
+}
+
+func (res *StreamsGroupDescribeResponse) streamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieEncoder(w io.Writer, value StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie) error {
+	// SubtopologyId (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.SubtopologyId == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie.SubtopologyId must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteCompactString(w, *value.SubtopologyId); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteString(w, *value.SubtopologyId); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Nodes (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Nodes == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie.Nodes must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, res.nodesEncoder, value.Nodes); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, res.nodesEncoder, *value.Nodes); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields := []protocol.TaggedField{}
+		if value.rawTaggedFields != nil {
+			rawTaggedFields = *value.rawTaggedFields
+		}
+		if err := protocol.WriteRawTaggedFields(w, rawTaggedFields); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (res *StreamsGroupDescribeResponse) streamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieDecoder(r io.Reader) (StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie, error) {
+	streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie := StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie{}
+
+	// SubtopologyId (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			subtopologyid, err := protocol.ReadCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie.SubtopologyId = &subtopologyid
+		} else {
+			subtopologyid, err := protocol.ReadString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie.SubtopologyId = &subtopologyid
+		}
+	}
+
+	// Nodes (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			nodes, err := protocol.ReadCompactArray(r, res.nodesDecoder)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie.Nodes = &nodes
+		} else {
+			nodes, err := protocol.ReadArray(r, res.nodesDecoder)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie.Nodes = &nodes
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie.rawTaggedFields = &rawTaggedFields
+	}
+
+	return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologie, nil
+}
+
+func (res *StreamsGroupDescribeResponse) nodesEncoder(w io.Writer, value StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode) error {
+	// Name (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Name == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode.Name must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteCompactString(w, *value.Name); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteString(w, *value.Name); err != nil {
+				return err
+			}
+		}
+	}
+
+	// NodeType (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if err := protocol.WriteInt8(w, value.NodeType); err != nil {
+			return err
+		}
+	}
+
+	// SourceTopics (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.SourceTopics == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode.SourceTopics must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.SourceTopics); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.SourceTopics); err != nil {
+				return err
+			}
+		}
+	}
+
+	// SinkTopic (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactString(w, value.SinkTopic); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteNullableString(w, value.SinkTopic); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Stores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Stores == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode.Stores must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.Stores); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.Stores); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Successors (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Successors == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode.Successors must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.Successors); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.Successors); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields := []protocol.TaggedField{}
+		if value.rawTaggedFields != nil {
+			rawTaggedFields = *value.rawTaggedFields
+		}
+		if err := protocol.WriteRawTaggedFields(w, rawTaggedFields); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (res *StreamsGroupDescribeResponse) nodesDecoder(r io.Reader) (StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode, error) {
+	streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode := StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode{}
+
+	// Name (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			name, err := protocol.ReadCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.Name = &name
+		} else {
+			name, err := protocol.ReadString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.Name = &name
+		}
+	}
+
+	// NodeType (versions: 1+)
+	if res.ApiVersion >= 1 {
+		nodetype, err := protocol.ReadInt8(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.NodeType = nodetype
+	}
+
+	// SourceTopics (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			sourcetopics, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.SourceTopics = &sourcetopics
+		} else {
+			sourcetopics, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.SourceTopics = &sourcetopics
+		}
+	}
+
+	// SinkTopic (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			sinktopic, err := protocol.ReadNullableCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.SinkTopic = sinktopic
+		} else {
+			sinktopic, err := protocol.ReadNullableString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.SinkTopic = sinktopic
+		}
+	}
+
+	// Stores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			stores, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.Stores = &stores
+		} else {
+			stores, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.Stores = &stores
+		}
+	}
+
+	// Successors (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			successors, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.Successors = &successors
+		} else {
+			successors, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.Successors = &successors
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode.rawTaggedFields = &rawTaggedFields
+	}
+
+	return streamsgroupdescriberesponsegrouptopologydescriptionsubtopologienode, nil
+}
+
+func (res *StreamsGroupDescribeResponse) globalStoresEncoder(w io.Writer, value StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore) error {
+	// Source (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Source == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore.Source must not be nil in version %d", res.ApiVersion)
+		}
+		if err := res.sourceEncoder(w, *value.Source); err != nil {
+			return err
+		}
+	}
+
+	// Processor (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Processor == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore.Processor must not be nil in version %d", res.ApiVersion)
+		}
+		if err := res.processorEncoder(w, *value.Processor); err != nil {
+			return err
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields := []protocol.TaggedField{}
+		if value.rawTaggedFields != nil {
+			rawTaggedFields = *value.rawTaggedFields
+		}
+		if err := protocol.WriteRawTaggedFields(w, rawTaggedFields); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (res *StreamsGroupDescribeResponse) globalStoresDecoder(r io.Reader) (StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore, error) {
+	streamsgroupdescriberesponsegrouptopologydescriptionglobalstore := StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore{}
+
+	// Source (versions: 1+)
+	if res.ApiVersion >= 1 {
+		source, err := res.sourceDecoder(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionglobalstore, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionglobalstore.Source = &source
+	}
+
+	// Processor (versions: 1+)
+	if res.ApiVersion >= 1 {
+		processor, err := res.processorDecoder(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionglobalstore, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionglobalstore.Processor = &processor
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionglobalstore, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionglobalstore.rawTaggedFields = &rawTaggedFields
+	}
+
+	return streamsgroupdescriberesponsegrouptopologydescriptionglobalstore, nil
+}
+
+func (res *StreamsGroupDescribeResponse) sourceEncoder(w io.Writer, value StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource) error {
+	// Name (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Name == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource.Name must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteCompactString(w, *value.Name); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteString(w, *value.Name); err != nil {
+				return err
+			}
+		}
+	}
+
+	// NodeType (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if err := protocol.WriteInt8(w, value.NodeType); err != nil {
+			return err
+		}
+	}
+
+	// SourceTopics (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.SourceTopics == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource.SourceTopics must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.SourceTopics); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.SourceTopics); err != nil {
+				return err
+			}
+		}
+	}
+
+	// SinkTopic (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactString(w, value.SinkTopic); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteNullableString(w, value.SinkTopic); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Stores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Stores == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource.Stores must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.Stores); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.Stores); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Successors (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Successors == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource.Successors must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.Successors); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.Successors); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields := []protocol.TaggedField{}
+		if value.rawTaggedFields != nil {
+			rawTaggedFields = *value.rawTaggedFields
+		}
+		if err := protocol.WriteRawTaggedFields(w, rawTaggedFields); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (res *StreamsGroupDescribeResponse) sourceDecoder(r io.Reader) (StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource, error) {
+	streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource := StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource{}
+
+	// Name (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			name, err := protocol.ReadCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.Name = &name
+		} else {
+			name, err := protocol.ReadString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.Name = &name
+		}
+	}
+
+	// NodeType (versions: 1+)
+	if res.ApiVersion >= 1 {
+		nodetype, err := protocol.ReadInt8(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.NodeType = nodetype
+	}
+
+	// SourceTopics (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			sourcetopics, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.SourceTopics = &sourcetopics
+		} else {
+			sourcetopics, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.SourceTopics = &sourcetopics
+		}
+	}
+
+	// SinkTopic (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			sinktopic, err := protocol.ReadNullableCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.SinkTopic = sinktopic
+		} else {
+			sinktopic, err := protocol.ReadNullableString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.SinkTopic = sinktopic
+		}
+	}
+
+	// Stores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			stores, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.Stores = &stores
+		} else {
+			stores, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.Stores = &stores
+		}
+	}
+
+	// Successors (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			successors, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.Successors = &successors
+		} else {
+			successors, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.Successors = &successors
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource.rawTaggedFields = &rawTaggedFields
+	}
+
+	return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoresource, nil
+}
+
+func (res *StreamsGroupDescribeResponse) processorEncoder(w io.Writer, value StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor) error {
+	// Name (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Name == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor.Name must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteCompactString(w, *value.Name); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteString(w, *value.Name); err != nil {
+				return err
+			}
+		}
+	}
+
+	// NodeType (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if err := protocol.WriteInt8(w, value.NodeType); err != nil {
+			return err
+		}
+	}
+
+	// SourceTopics (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.SourceTopics == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor.SourceTopics must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.SourceTopics); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.SourceTopics); err != nil {
+				return err
+			}
+		}
+	}
+
+	// SinkTopic (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactString(w, value.SinkTopic); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteNullableString(w, value.SinkTopic); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Stores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Stores == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor.Stores must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.Stores); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.Stores); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Successors (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if value.Successors == nil {
+			return fmt.Errorf("StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor.Successors must not be nil in version %d", res.ApiVersion)
+		}
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactArray(w, protocol.WriteCompactString, value.Successors); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteArray(w, protocol.WriteString, *value.Successors); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields := []protocol.TaggedField{}
+		if value.rawTaggedFields != nil {
+			rawTaggedFields = *value.rawTaggedFields
+		}
+		if err := protocol.WriteRawTaggedFields(w, rawTaggedFields); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (res *StreamsGroupDescribeResponse) processorDecoder(r io.Reader) (StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor, error) {
+	streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor := StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor{}
+
+	// Name (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			name, err := protocol.ReadCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.Name = &name
+		} else {
+			name, err := protocol.ReadString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.Name = &name
+		}
+	}
+
+	// NodeType (versions: 1+)
+	if res.ApiVersion >= 1 {
+		nodetype, err := protocol.ReadInt8(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.NodeType = nodetype
+	}
+
+	// SourceTopics (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			sourcetopics, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.SourceTopics = &sourcetopics
+		} else {
+			sourcetopics, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.SourceTopics = &sourcetopics
+		}
+	}
+
+	// SinkTopic (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			sinktopic, err := protocol.ReadNullableCompactString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.SinkTopic = sinktopic
+		} else {
+			sinktopic, err := protocol.ReadNullableString(r)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.SinkTopic = sinktopic
+		}
+	}
+
+	// Stores (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			stores, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.Stores = &stores
+		} else {
+			stores, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.Stores = &stores
+		}
+	}
+
+	// Successors (versions: 1+)
+	if res.ApiVersion >= 1 {
+		if isResponseFlexible(res.ApiVersion) {
+			successors, err := protocol.ReadCompactArray(r, protocol.ReadCompactString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.Successors = &successors
+		} else {
+			successors, err := protocol.ReadArray(r, protocol.ReadString)
+			if err != nil {
+				return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+			}
+			streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.Successors = &successors
+		}
+	}
+
+	// Tagged fields
+	if isResponseFlexible(res.ApiVersion) {
+		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
+		if err != nil {
+			return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, err
+		}
+		streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor.rawTaggedFields = &rawTaggedFields
+	}
+
+	return streamsgroupdescriberesponsegrouptopologydescriptionglobalstoreprocessor, nil
+}
+
 //goland:noinspection GoUnhandledErrorResult
 func (res *StreamsGroupDescribeResponse) PrettyPrint() string {
 	w := bytes.NewBuffer([]byte{})
@@ -2646,6 +3660,21 @@ func (value *StreamsGroupDescribeResponseGroup) PrettyPrint() string {
 	}
 
 	fmt.Fprintf(w, "            AuthorizedOperations: %v\n", value.AuthorizedOperations)
+
+	fmt.Fprintf(w, "            TopologyDescription:\n")
+	if value.TopologyDescription != nil {
+		fmt.Fprintf(w, "%s", value.TopologyDescription.PrettyPrint())
+	} else {
+		fmt.Fprintf(w, "                nil\n")
+	}
+
+	fmt.Fprintf(w, "            TopologyDescriptionStatus: %v\n", value.TopologyDescriptionStatus)
+
+	if value.AssignorName != nil {
+		fmt.Fprintf(w, "            AssignorName: %v\n", *value.AssignorName)
+	} else {
+		fmt.Fprintf(w, "            AssignorName: nil\n")
+	}
 
 	return w.String()
 }
@@ -3153,6 +4182,194 @@ func (value *StreamsGroupDescribeResponseGroupMemberTargetAssignmentWarmupTask) 
 		fmt.Fprintf(w, "                        Partitions: %v\n", *value.Partitions)
 	} else {
 		fmt.Fprintf(w, "                        Partitions: nil\n")
+	}
+
+	return w.String()
+}
+
+//goland:noinspection GoUnhandledErrorResult
+func (value *StreamsGroupDescribeResponseGroupTopologyDescription) PrettyPrint() string {
+	w := bytes.NewBuffer([]byte{})
+
+	if value.Subtopologies != nil {
+		fmt.Fprintf(w, "                Subtopologies:\n")
+		for _, subtopologies := range *value.Subtopologies {
+			fmt.Fprintf(w, "%s", subtopologies.PrettyPrint())
+			fmt.Fprintf(w, "                    ----------------\n")
+		}
+	} else {
+		fmt.Fprintf(w, "                Subtopologies: nil\n")
+	}
+
+	if value.GlobalStores != nil {
+		fmt.Fprintf(w, "                GlobalStores:\n")
+		for _, globalstores := range *value.GlobalStores {
+			fmt.Fprintf(w, "%s", globalstores.PrettyPrint())
+			fmt.Fprintf(w, "                    ----------------\n")
+		}
+	} else {
+		fmt.Fprintf(w, "                GlobalStores: nil\n")
+	}
+
+	return w.String()
+}
+
+//goland:noinspection GoUnhandledErrorResult
+func (value *StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie) PrettyPrint() string {
+	w := bytes.NewBuffer([]byte{})
+
+	if value.SubtopologyId != nil {
+		fmt.Fprintf(w, "                    SubtopologyId: %v\n", *value.SubtopologyId)
+	} else {
+		fmt.Fprintf(w, "                    SubtopologyId: nil\n")
+	}
+
+	if value.Nodes != nil {
+		fmt.Fprintf(w, "                    Nodes:\n")
+		for _, nodes := range *value.Nodes {
+			fmt.Fprintf(w, "%s", nodes.PrettyPrint())
+			fmt.Fprintf(w, "                        ----------------\n")
+		}
+	} else {
+		fmt.Fprintf(w, "                    Nodes: nil\n")
+	}
+
+	return w.String()
+}
+
+//goland:noinspection GoUnhandledErrorResult
+func (value *StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode) PrettyPrint() string {
+	w := bytes.NewBuffer([]byte{})
+
+	if value.Name != nil {
+		fmt.Fprintf(w, "                        Name: %v\n", *value.Name)
+	} else {
+		fmt.Fprintf(w, "                        Name: nil\n")
+	}
+
+	fmt.Fprintf(w, "                        NodeType: %v\n", value.NodeType)
+
+	if value.SourceTopics != nil {
+		fmt.Fprintf(w, "                        SourceTopics: %v\n", *value.SourceTopics)
+	} else {
+		fmt.Fprintf(w, "                        SourceTopics: nil\n")
+	}
+
+	if value.SinkTopic != nil {
+		fmt.Fprintf(w, "                        SinkTopic: %v\n", *value.SinkTopic)
+	} else {
+		fmt.Fprintf(w, "                        SinkTopic: nil\n")
+	}
+
+	if value.Stores != nil {
+		fmt.Fprintf(w, "                        Stores: %v\n", *value.Stores)
+	} else {
+		fmt.Fprintf(w, "                        Stores: nil\n")
+	}
+
+	if value.Successors != nil {
+		fmt.Fprintf(w, "                        Successors: %v\n", *value.Successors)
+	} else {
+		fmt.Fprintf(w, "                        Successors: nil\n")
+	}
+
+	return w.String()
+}
+
+//goland:noinspection GoUnhandledErrorResult
+func (value *StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore) PrettyPrint() string {
+	w := bytes.NewBuffer([]byte{})
+
+	fmt.Fprintf(w, "                    Source:\n")
+	if value.Source != nil {
+		fmt.Fprintf(w, "%s", value.Source.PrettyPrint())
+	} else {
+		fmt.Fprintf(w, "                        nil\n")
+	}
+
+	fmt.Fprintf(w, "                    Processor:\n")
+	if value.Processor != nil {
+		fmt.Fprintf(w, "%s", value.Processor.PrettyPrint())
+	} else {
+		fmt.Fprintf(w, "                        nil\n")
+	}
+
+	return w.String()
+}
+
+//goland:noinspection GoUnhandledErrorResult
+func (value *StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource) PrettyPrint() string {
+	w := bytes.NewBuffer([]byte{})
+
+	if value.Name != nil {
+		fmt.Fprintf(w, "                        Name: %v\n", *value.Name)
+	} else {
+		fmt.Fprintf(w, "                        Name: nil\n")
+	}
+
+	fmt.Fprintf(w, "                        NodeType: %v\n", value.NodeType)
+
+	if value.SourceTopics != nil {
+		fmt.Fprintf(w, "                        SourceTopics: %v\n", *value.SourceTopics)
+	} else {
+		fmt.Fprintf(w, "                        SourceTopics: nil\n")
+	}
+
+	if value.SinkTopic != nil {
+		fmt.Fprintf(w, "                        SinkTopic: %v\n", *value.SinkTopic)
+	} else {
+		fmt.Fprintf(w, "                        SinkTopic: nil\n")
+	}
+
+	if value.Stores != nil {
+		fmt.Fprintf(w, "                        Stores: %v\n", *value.Stores)
+	} else {
+		fmt.Fprintf(w, "                        Stores: nil\n")
+	}
+
+	if value.Successors != nil {
+		fmt.Fprintf(w, "                        Successors: %v\n", *value.Successors)
+	} else {
+		fmt.Fprintf(w, "                        Successors: nil\n")
+	}
+
+	return w.String()
+}
+
+//goland:noinspection GoUnhandledErrorResult
+func (value *StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor) PrettyPrint() string {
+	w := bytes.NewBuffer([]byte{})
+
+	if value.Name != nil {
+		fmt.Fprintf(w, "                        Name: %v\n", *value.Name)
+	} else {
+		fmt.Fprintf(w, "                        Name: nil\n")
+	}
+
+	fmt.Fprintf(w, "                        NodeType: %v\n", value.NodeType)
+
+	if value.SourceTopics != nil {
+		fmt.Fprintf(w, "                        SourceTopics: %v\n", *value.SourceTopics)
+	} else {
+		fmt.Fprintf(w, "                        SourceTopics: nil\n")
+	}
+
+	if value.SinkTopic != nil {
+		fmt.Fprintf(w, "                        SinkTopic: %v\n", *value.SinkTopic)
+	} else {
+		fmt.Fprintf(w, "                        SinkTopic: nil\n")
+	}
+
+	if value.Stores != nil {
+		fmt.Fprintf(w, "                        Stores: %v\n", *value.Stores)
+	} else {
+		fmt.Fprintf(w, "                        Stores: nil\n")
+	}
+
+	if value.Successors != nil {
+		fmt.Fprintf(w, "                        Successors: %v\n", *value.Successors)
+	} else {
+		fmt.Fprintf(w, "                        Successors: nil\n")
 	}
 
 	return w.String()

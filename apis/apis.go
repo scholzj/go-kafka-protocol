@@ -528,6 +528,18 @@ func RequestHeaderVersion(apiKey int16, apiVersion int16) int16 {
 		} else {
 			return 1
 		}
+	case 93: // StreamsGroupTopologyDescriptionUpdate
+		if apiVersion >= 0 {
+			return 2
+		} else {
+			return 1
+		}
+	case 94: // UnregisterController
+		if apiVersion >= 0 {
+			return 2
+		} else {
+			return 1
+		}
 	default:
 		return 1
 	}
@@ -1053,6 +1065,18 @@ func ResponseHeaderVersion(apiKey int16, apiVersion int16) int16 {
 			return 0
 		}
 	case 92: // DeleteShareGroupOffsets
+		if apiVersion >= 0 {
+			return 1
+		} else {
+			return 0
+		}
+	case 93: // StreamsGroupTopologyDescriptionUpdate
+		if apiVersion >= 0 {
+			return 1
+		} else {
+			return 0
+		}
+	case 94: // UnregisterController
 		if apiVersion >= 0 {
 			return 1
 		} else {

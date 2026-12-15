@@ -14,9 +14,10 @@ func TestStreamsGroupDescribeRequestRoundTrip(t *testing.T) {
 	in := &StreamsGroupDescribeRequest{
 		GroupIds:                    &[]string{"x"},
 		IncludeAuthorizedOperations: true,
+		IncludeTopologyDescription:  true,
 	}
 
-	for v := int16(0); v <= 0; v++ {
+	for v := int16(0); v <= 1; v++ {
 		{
 			in.ApiVersion = v
 

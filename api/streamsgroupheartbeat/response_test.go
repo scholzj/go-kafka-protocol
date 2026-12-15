@@ -12,14 +12,15 @@ func resPtr[T any](v T) *T { return &v }
 // valid protocol version and checks the re-encoded bytes match.
 func TestStreamsGroupHeartbeatResponseRoundTrip(t *testing.T) {
 	in := &StreamsGroupHeartbeatResponse{
-		ThrottleTimeMs:        1,
-		ErrorCode:             1,
-		ErrorMessage:          resPtr("x"),
-		MemberId:              resPtr("x"),
-		MemberEpoch:           1,
-		HeartbeatIntervalMs:   1,
-		AcceptableRecoveryLag: 1,
-		TaskOffsetIntervalMs:  1,
+		ThrottleTimeMs:              1,
+		ErrorCode:                   1,
+		ErrorMessage:                resPtr("x"),
+		MemberId:                    resPtr("x"),
+		MemberEpoch:                 1,
+		HeartbeatIntervalMs:         1,
+		AcceptableRecoveryLagLegacy: 1,
+		TaskOffsetIntervalMs:        1,
+		AcceptableRecoveryLag:       1,
 		Status: &[]StreamsGroupHeartbeatResponseStatu{StreamsGroupHeartbeatResponseStatu{
 			StatusCode:   1,
 			StatusDetail: resPtr("x"),
@@ -36,7 +37,8 @@ func TestStreamsGroupHeartbeatResponseRoundTrip(t *testing.T) {
 			SubtopologyId: resPtr("x"),
 			Partitions:    &[]int32{1},
 		}},
-		EndpointInformationEpoch: 1,
+		TopologyDescriptionRequired: true,
+		EndpointInformationEpoch:    1,
 		PartitionsByUserEndpoint: &[]StreamsGroupHeartbeatResponsePartitionsByUserEndpoint{StreamsGroupHeartbeatResponsePartitionsByUserEndpoint{
 			UserEndpoint: &StreamsGroupHeartbeatResponsePartitionsByUserEndpointUserEndpoint{
 				Host: resPtr("x"),
@@ -57,23 +59,25 @@ func TestStreamsGroupHeartbeatResponseRoundTrip(t *testing.T) {
 	// instance never encodes a null, so this is what actually exercises the null-marker
 	// write/read paths (nullable single structs, nullable arrays, nullable strings/bytes).
 	inNulls := &StreamsGroupHeartbeatResponse{
-		ThrottleTimeMs:           1,
-		ErrorCode:                1,
-		ErrorMessage:             nil,
-		MemberId:                 resPtr("x"),
-		MemberEpoch:              1,
-		HeartbeatIntervalMs:      1,
-		AcceptableRecoveryLag:    1,
-		TaskOffsetIntervalMs:     1,
-		Status:                   nil,
-		ActiveTasks:              nil,
-		StandbyTasks:             nil,
-		WarmupTasks:              nil,
-		EndpointInformationEpoch: 1,
-		PartitionsByUserEndpoint: nil,
+		ThrottleTimeMs:              1,
+		ErrorCode:                   1,
+		ErrorMessage:                nil,
+		MemberId:                    resPtr("x"),
+		MemberEpoch:                 1,
+		HeartbeatIntervalMs:         1,
+		AcceptableRecoveryLagLegacy: 1,
+		TaskOffsetIntervalMs:        1,
+		AcceptableRecoveryLag:       1,
+		Status:                      nil,
+		ActiveTasks:                 nil,
+		StandbyTasks:                nil,
+		WarmupTasks:                 nil,
+		TopologyDescriptionRequired: true,
+		EndpointInformationEpoch:    1,
+		PartitionsByUserEndpoint:    nil,
 	}
 
-	for v := int16(0); v <= 0; v++ {
+	for v := int16(0); v <= 1; v++ {
 		{
 			in.ApiVersion = v
 

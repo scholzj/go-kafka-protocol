@@ -3,25 +3,27 @@ package txnoffsetcommit
 import (
 	"bytes"
 	"fmt"
+	"github.com/google/uuid"
 	"github.com/scholzj/go-kafka-protocol/protocol"
 	"io"
 )
 
 type TxnOffsetCommitRequest struct {
-	ApiVersion      int16
-	TransactionalId *string                        // The ID of the transaction. (versions: 0+)
-	GroupId         *string                        // The ID of the group. (versions: 0+)
-	ProducerId      int64                          // The current producer ID in use by the transactional ID. (versions: 0+)
-	ProducerEpoch   int16                          // The current epoch associated with the producer ID. (versions: 0+)
-	GenerationId    int32                          // The generation of the consumer. (versions: 3+)
-	MemberId        *string                        // The member ID assigned by the group coordinator. (versions: 3+)
-	GroupInstanceId *string                        // The unique identifier of the consumer instance provided by end user. (versions: 3+, nullable: 3+)
-	Topics          *[]TxnOffsetCommitRequestTopic // Each topic that we want to commit offsets for. (versions: 0+)
-	rawTaggedFields *[]protocol.TaggedField
+	ApiVersion                int16
+	TransactionalId           *string                        // The ID of the transaction. (versions: 0+)
+	GroupId                   *string                        // The ID of the group. (versions: 0+)
+	ProducerId                int64                          // The current producer ID in use by the transactional ID. (versions: 0+)
+	ProducerEpoch             int16                          // The current epoch associated with the producer ID. (versions: 0+)
+	GenerationIdOrMemberEpoch int32                          // The generation of the group if using the classic group protocol or the member epoch if using the consumer protocol. (versions: 3+)
+	MemberId                  *string                        // The member ID assigned by the group coordinator. (versions: 3+)
+	GroupInstanceId           *string                        // The unique identifier of the consumer instance provided by end user. (versions: 3+, nullable: 3+)
+	Topics                    *[]TxnOffsetCommitRequestTopic // Each topic that we want to commit offsets for. (versions: 0+)
+	rawTaggedFields           *[]protocol.TaggedField
 }
 
 type TxnOffsetCommitRequestTopic struct {
-	Name            *string                                 // The topic name. (versions: 0+)
+	Name            *string                                 // The topic name. (versions: 0-5)
+	TopicId         uuid.UUID                               // The topic ID. (versions: 6+)
 	Partitions      *[]TxnOffsetCommitRequestTopicPartition // The partitions inside the topic that we want to commit offsets for. (versions: 0+)
 	rawTaggedFields *[]protocol.TaggedField
 }
@@ -77,9 +79,9 @@ func (req *TxnOffsetCommitRequest) Write(w io.Writer) error {
 		return err
 	}
 
-	// GenerationId (versions: 3+)
+	// GenerationIdOrMemberEpoch (versions: 3+)
 	if req.ApiVersion >= 3 {
-		if err := protocol.WriteInt32(w, req.GenerationId); err != nil {
+		if err := protocol.WriteInt32(w, req.GenerationIdOrMemberEpoch); err != nil {
 			return err
 		}
 	}
@@ -153,7 +155,7 @@ func (req *TxnOffsetCommitRequest) Read(request *protocol.Request) error {
 	req.ApiVersion = request.ApiVersion
 
 	// Field defaults (applied before decode; a field absent from the wire keeps its default)
-	req.GenerationId = -1
+	req.GenerationIdOrMemberEpoch = -1
 
 	// TransactionalId (versions: 0+)
 	if isRequestFlexible(req.ApiVersion) {
@@ -199,13 +201,13 @@ func (req *TxnOffsetCommitRequest) Read(request *protocol.Request) error {
 	}
 	req.ProducerEpoch = producerepoch
 
-	// GenerationId (versions: 3+)
+	// GenerationIdOrMemberEpoch (versions: 3+)
 	if req.ApiVersion >= 3 {
-		generationid, err := protocol.ReadInt32(r)
+		generationidormemberepoch, err := protocol.ReadInt32(r)
 		if err != nil {
 			return err
 		}
-		req.GenerationId = generationid
+		req.GenerationIdOrMemberEpoch = generationidormemberepoch
 	}
 
 	// MemberId (versions: 3+)
@@ -270,16 +272,25 @@ func (req *TxnOffsetCommitRequest) Read(request *protocol.Request) error {
 }
 
 func (req *TxnOffsetCommitRequest) topicsEncoder(w io.Writer, value TxnOffsetCommitRequestTopic) error {
-	// Name (versions: 0+)
-	if value.Name == nil {
-		return fmt.Errorf("TxnOffsetCommitRequestTopic.Name must not be nil in version %d", req.ApiVersion)
-	}
-	if isRequestFlexible(req.ApiVersion) {
-		if err := protocol.WriteCompactString(w, *value.Name); err != nil {
-			return err
+	// Name (versions: 0-5)
+	if req.ApiVersion <= 5 {
+		if value.Name == nil {
+			return fmt.Errorf("TxnOffsetCommitRequestTopic.Name must not be nil in version %d", req.ApiVersion)
 		}
-	} else {
-		if err := protocol.WriteString(w, *value.Name); err != nil {
+		if isRequestFlexible(req.ApiVersion) {
+			if err := protocol.WriteCompactString(w, *value.Name); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteString(w, *value.Name); err != nil {
+				return err
+			}
+		}
+	}
+
+	// TopicId (versions: 6+)
+	if req.ApiVersion >= 6 {
+		if err := protocol.WriteUUID(w, value.TopicId); err != nil {
 			return err
 		}
 	}
@@ -315,19 +326,30 @@ func (req *TxnOffsetCommitRequest) topicsEncoder(w io.Writer, value TxnOffsetCom
 func (req *TxnOffsetCommitRequest) topicsDecoder(r io.Reader) (TxnOffsetCommitRequestTopic, error) {
 	txnoffsetcommitrequesttopic := TxnOffsetCommitRequestTopic{}
 
-	// Name (versions: 0+)
-	if isRequestFlexible(req.ApiVersion) {
-		name, err := protocol.ReadCompactString(r)
+	// Name (versions: 0-5)
+	if req.ApiVersion <= 5 {
+		if isRequestFlexible(req.ApiVersion) {
+			name, err := protocol.ReadCompactString(r)
+			if err != nil {
+				return txnoffsetcommitrequesttopic, err
+			}
+			txnoffsetcommitrequesttopic.Name = &name
+		} else {
+			name, err := protocol.ReadString(r)
+			if err != nil {
+				return txnoffsetcommitrequesttopic, err
+			}
+			txnoffsetcommitrequesttopic.Name = &name
+		}
+	}
+
+	// TopicId (versions: 6+)
+	if req.ApiVersion >= 6 {
+		topicid, err := protocol.ReadUUID(r)
 		if err != nil {
 			return txnoffsetcommitrequesttopic, err
 		}
-		txnoffsetcommitrequesttopic.Name = &name
-	} else {
-		name, err := protocol.ReadString(r)
-		if err != nil {
-			return txnoffsetcommitrequesttopic, err
-		}
-		txnoffsetcommitrequesttopic.Name = &name
+		txnoffsetcommitrequesttopic.TopicId = topicid
 	}
 
 	// Partitions (versions: 0+)
@@ -476,7 +498,7 @@ func (req *TxnOffsetCommitRequest) PrettyPrint() string {
 
 	fmt.Fprintf(w, "        ProducerId: %v\n", req.ProducerId)
 	fmt.Fprintf(w, "        ProducerEpoch: %v\n", req.ProducerEpoch)
-	fmt.Fprintf(w, "        GenerationId: %v\n", req.GenerationId)
+	fmt.Fprintf(w, "        GenerationIdOrMemberEpoch: %v\n", req.GenerationIdOrMemberEpoch)
 
 	if req.MemberId != nil {
 		fmt.Fprintf(w, "        MemberId: %v\n", *req.MemberId)
@@ -512,6 +534,8 @@ func (value *TxnOffsetCommitRequestTopic) PrettyPrint() string {
 	} else {
 		fmt.Fprintf(w, "            Name: nil\n")
 	}
+
+	fmt.Fprintf(w, "            TopicId: %v\n", value.TopicId)
 
 	if value.Partitions != nil {
 		fmt.Fprintf(w, "            Partitions:\n")

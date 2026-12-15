@@ -33,7 +33,7 @@ func TestApiVersionsResponseRoundTrip(t *testing.T) {
 		ZkMigrationReady: true,
 	}
 
-	for v := int16(0); v <= 4; v++ {
+	for v := int16(0); v <= 5; v++ {
 		{
 			in.ApiVersion = v
 

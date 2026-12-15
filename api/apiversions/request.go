@@ -11,6 +11,8 @@ type ApiVersionsRequest struct {
 	ApiVersion            int16
 	ClientSoftwareName    *string // The name of the client. (versions: 3+)
 	ClientSoftwareVersion *string // The version of the client. (versions: 3+)
+	ClusterId             *string // The cluster ID the client intends to connect to. Provide both ClusterId and NodeId, if known. (versions: 5+, nullable: 5+)
+	NodeId                int32   // The node ID the client intends to connect to. Provide both ClusterId and NodeId, if known. (versions: 5+)
 	rawTaggedFields       *[]protocol.TaggedField
 }
 
@@ -51,6 +53,26 @@ func (req *ApiVersionsRequest) Write(w io.Writer) error {
 		}
 	}
 
+	// ClusterId (versions: 5+)
+	if req.ApiVersion >= 5 {
+		if isRequestFlexible(req.ApiVersion) {
+			if err := protocol.WriteNullableCompactString(w, req.ClusterId); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteNullableString(w, req.ClusterId); err != nil {
+				return err
+			}
+		}
+	}
+
+	// NodeId (versions: 5+)
+	if req.ApiVersion >= 5 {
+		if err := protocol.WriteInt32(w, req.NodeId); err != nil {
+			return err
+		}
+	}
+
 	// Tagged fields
 	if isRequestFlexible(req.ApiVersion) {
 		rawTaggedFields := []protocol.TaggedField{}
@@ -75,6 +97,9 @@ func (req *ApiVersionsRequest) Read(request *protocol.Request) error {
 
 	r := bytes.NewBuffer(request.Body.Bytes())
 	req.ApiVersion = request.ApiVersion
+
+	// Field defaults (applied before decode; a field absent from the wire keeps its default)
+	req.NodeId = -1
 
 	// ClientSoftwareName (versions: 3+)
 	if req.ApiVersion >= 3 {
@@ -110,6 +135,32 @@ func (req *ApiVersionsRequest) Read(request *protocol.Request) error {
 		}
 	}
 
+	// ClusterId (versions: 5+)
+	if req.ApiVersion >= 5 {
+		if isRequestFlexible(req.ApiVersion) {
+			clusterid, err := protocol.ReadNullableCompactString(r)
+			if err != nil {
+				return err
+			}
+			req.ClusterId = clusterid
+		} else {
+			clusterid, err := protocol.ReadNullableString(r)
+			if err != nil {
+				return err
+			}
+			req.ClusterId = clusterid
+		}
+	}
+
+	// NodeId (versions: 5+)
+	if req.ApiVersion >= 5 {
+		nodeid, err := protocol.ReadInt32(r)
+		if err != nil {
+			return err
+		}
+		req.NodeId = nodeid
+	}
+
 	// Tagged fields
 	if isRequestFlexible(req.ApiVersion) {
 		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
@@ -139,6 +190,14 @@ func (req *ApiVersionsRequest) PrettyPrint() string {
 	} else {
 		fmt.Fprintf(w, "        ClientSoftwareVersion: nil\n")
 	}
+
+	if req.ClusterId != nil {
+		fmt.Fprintf(w, "        ClusterId: %v\n", *req.ClusterId)
+	} else {
+		fmt.Fprintf(w, "        ClusterId: nil\n")
+	}
+
+	fmt.Fprintf(w, "        NodeId: %v\n", req.NodeId)
 
 	return w.String()
 }

@@ -14,15 +14,27 @@ func TestApiVersionsRequestRoundTrip(t *testing.T) {
 	in := &ApiVersionsRequest{
 		ClientSoftwareName:    reqPtr("x"),
 		ClientSoftwareVersion: reqPtr("x"),
+		ClusterId:             reqPtr("x"),
+		NodeId:                1,
 	}
 
-	for v := int16(0); v <= 4; v++ {
+	// A second instance with every always-nullable field set to nil. The fully-populated
+	// instance never encodes a null, so this is what actually exercises the null-marker
+	// write/read paths (nullable single structs, nullable arrays, nullable strings/bytes).
+	inNulls := &ApiVersionsRequest{
+		ClientSoftwareName:    reqPtr("x"),
+		ClientSoftwareVersion: reqPtr("x"),
+		ClusterId:             nil,
+		NodeId:                1,
+	}
+
+	for v := int16(0); v <= 5; v++ {
 		{
 			in.ApiVersion = v
 
 			var buf bytes.Buffer
 			if err := in.Write(&buf); err != nil {
-				t.Fatalf("v%d: write: %v", v, err)
+				t.Fatalf("v%d: populated write: %v", v, err)
 			}
 			encoded := buf.Bytes()
 
@@ -30,18 +42,45 @@ func TestApiVersionsRequestRoundTrip(t *testing.T) {
 			request := &protocol.Request{Body: bytes.NewBuffer(encoded)}
 			request.ApiVersion = v
 			if err := out.Read(request); err != nil {
-				t.Fatalf("v%d: read: %v", v, err)
+				t.Fatalf("v%d: populated read: %v", v, err)
 			}
 
 			var reencoded bytes.Buffer
 			if err := out.Write(&reencoded); err != nil {
-				t.Fatalf("v%d: re-write: %v", v, err)
+				t.Fatalf("v%d: populated re-write: %v", v, err)
 			}
 			if !bytes.Equal(encoded, reencoded.Bytes()) {
-				t.Errorf("v%d: round-trip mismatch:\n  encoded:   %x\n  reencoded: %x", v, encoded, reencoded.Bytes())
+				t.Errorf("v%d: populated round-trip mismatch:\n  encoded:   %x\n  reencoded: %x", v, encoded, reencoded.Bytes())
 			}
 
 			_ = in.PrettyPrint()
+		}
+
+		{
+			inNulls.ApiVersion = v
+
+			var buf bytes.Buffer
+			if err := inNulls.Write(&buf); err != nil {
+				t.Fatalf("v%d: nulls write: %v", v, err)
+			}
+			encoded := buf.Bytes()
+
+			out := &ApiVersionsRequest{}
+			request := &protocol.Request{Body: bytes.NewBuffer(encoded)}
+			request.ApiVersion = v
+			if err := out.Read(request); err != nil {
+				t.Fatalf("v%d: nulls read: %v", v, err)
+			}
+
+			var reencoded bytes.Buffer
+			if err := out.Write(&reencoded); err != nil {
+				t.Fatalf("v%d: nulls re-write: %v", v, err)
+			}
+			if !bytes.Equal(encoded, reencoded.Bytes()) {
+				t.Errorf("v%d: nulls round-trip mismatch:\n  encoded:   %x\n  reencoded: %x", v, encoded, reencoded.Bytes())
+			}
+
+			_ = inNulls.PrettyPrint()
 		}
 
 		// PrettyPrint must not panic on the zero value either.

@@ -15,7 +15,7 @@ func TestDeleteGroupsRequestRoundTrip(t *testing.T) {
 		GroupsNames: &[]string{"x"},
 	}
 
-	for v := int16(0); v <= 2; v++ {
+	for v := int16(0); v <= 3; v++ {
 		{
 			in.ApiVersion = v
 
