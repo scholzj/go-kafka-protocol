@@ -3,6 +3,7 @@ package txnoffsetcommit
 import (
 	"bytes"
 	"fmt"
+	"github.com/google/uuid"
 	"github.com/scholzj/go-kafka-protocol/protocol"
 	"io"
 )
@@ -15,7 +16,8 @@ type TxnOffsetCommitResponse struct {
 }
 
 type TxnOffsetCommitResponseTopic struct {
-	Name            *string                                  // The topic name. (versions: 0+)
+	Name            *string                                  // The topic name. (versions: 0-5)
+	TopicId         uuid.UUID                                // The topic ID. (versions: 6+)
 	Partitions      *[]TxnOffsetCommitResponseTopicPartition // The responses for each partition in the topic. (versions: 0+)
 	rawTaggedFields *[]protocol.TaggedField
 }
@@ -110,16 +112,25 @@ func (res *TxnOffsetCommitResponse) Read(response *protocol.Response) error {
 }
 
 func (res *TxnOffsetCommitResponse) topicsEncoder(w io.Writer, value TxnOffsetCommitResponseTopic) error {
-	// Name (versions: 0+)
-	if value.Name == nil {
-		return fmt.Errorf("TxnOffsetCommitResponseTopic.Name must not be nil in version %d", res.ApiVersion)
-	}
-	if isResponseFlexible(res.ApiVersion) {
-		if err := protocol.WriteCompactString(w, *value.Name); err != nil {
-			return err
+	// Name (versions: 0-5)
+	if res.ApiVersion <= 5 {
+		if value.Name == nil {
+			return fmt.Errorf("TxnOffsetCommitResponseTopic.Name must not be nil in version %d", res.ApiVersion)
 		}
-	} else {
-		if err := protocol.WriteString(w, *value.Name); err != nil {
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteCompactString(w, *value.Name); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteString(w, *value.Name); err != nil {
+				return err
+			}
+		}
+	}
+
+	// TopicId (versions: 6+)
+	if res.ApiVersion >= 6 {
+		if err := protocol.WriteUUID(w, value.TopicId); err != nil {
 			return err
 		}
 	}
@@ -155,19 +166,30 @@ func (res *TxnOffsetCommitResponse) topicsEncoder(w io.Writer, value TxnOffsetCo
 func (res *TxnOffsetCommitResponse) topicsDecoder(r io.Reader) (TxnOffsetCommitResponseTopic, error) {
 	txnoffsetcommitresponsetopic := TxnOffsetCommitResponseTopic{}
 
-	// Name (versions: 0+)
-	if isResponseFlexible(res.ApiVersion) {
-		name, err := protocol.ReadCompactString(r)
+	// Name (versions: 0-5)
+	if res.ApiVersion <= 5 {
+		if isResponseFlexible(res.ApiVersion) {
+			name, err := protocol.ReadCompactString(r)
+			if err != nil {
+				return txnoffsetcommitresponsetopic, err
+			}
+			txnoffsetcommitresponsetopic.Name = &name
+		} else {
+			name, err := protocol.ReadString(r)
+			if err != nil {
+				return txnoffsetcommitresponsetopic, err
+			}
+			txnoffsetcommitresponsetopic.Name = &name
+		}
+	}
+
+	// TopicId (versions: 6+)
+	if res.ApiVersion >= 6 {
+		topicid, err := protocol.ReadUUID(r)
 		if err != nil {
 			return txnoffsetcommitresponsetopic, err
 		}
-		txnoffsetcommitresponsetopic.Name = &name
-	} else {
-		name, err := protocol.ReadString(r)
-		if err != nil {
-			return txnoffsetcommitresponsetopic, err
-		}
-		txnoffsetcommitresponsetopic.Name = &name
+		txnoffsetcommitresponsetopic.TopicId = topicid
 	}
 
 	// Partitions (versions: 0+)
@@ -280,6 +302,8 @@ func (value *TxnOffsetCommitResponseTopic) PrettyPrint() string {
 	} else {
 		fmt.Fprintf(w, "            Name: nil\n")
 	}
+
+	fmt.Fprintf(w, "            TopicId: %v\n", value.TopicId)
 
 	if value.Partitions != nil {
 		fmt.Fprintf(w, "            Partitions:\n")

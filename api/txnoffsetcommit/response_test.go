@@ -2,6 +2,7 @@ package txnoffsetcommit
 
 import (
 	"bytes"
+	"github.com/google/uuid"
 	"github.com/scholzj/go-kafka-protocol/protocol"
 	"testing"
 )
@@ -14,7 +15,8 @@ func TestTxnOffsetCommitResponseRoundTrip(t *testing.T) {
 	in := &TxnOffsetCommitResponse{
 		ThrottleTimeMs: 1,
 		Topics: &[]TxnOffsetCommitResponseTopic{TxnOffsetCommitResponseTopic{
-			Name: resPtr("x"),
+			Name:    resPtr("x"),
+			TopicId: uuid.UUID{},
 			Partitions: &[]TxnOffsetCommitResponseTopicPartition{TxnOffsetCommitResponseTopicPartition{
 				PartitionIndex: 1,
 				ErrorCode:      1,
@@ -22,7 +24,7 @@ func TestTxnOffsetCommitResponseRoundTrip(t *testing.T) {
 		}},
 	}
 
-	for v := int16(0); v <= 5; v++ {
+	for v := int16(0); v <= 6; v++ {
 		{
 			in.ApiVersion = v
 

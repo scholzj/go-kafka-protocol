@@ -11,6 +11,7 @@ type StreamsGroupDescribeRequest struct {
 	ApiVersion                  int16
 	GroupIds                    *[]string // The ids of the groups to describe (versions: 0+)
 	IncludeAuthorizedOperations bool      // Whether to include authorized operations. (versions: 0+)
+	IncludeTopologyDescription  bool      // Whether to include the full topology description from the topology description plugin in the response. (versions: 1+)
 	rawTaggedFields             *[]protocol.TaggedField
 }
 
@@ -36,6 +37,13 @@ func (req *StreamsGroupDescribeRequest) Write(w io.Writer) error {
 	// IncludeAuthorizedOperations (versions: 0+)
 	if err := protocol.WriteBool(w, req.IncludeAuthorizedOperations); err != nil {
 		return err
+	}
+
+	// IncludeTopologyDescription (versions: 1+)
+	if req.ApiVersion >= 1 {
+		if err := protocol.WriteBool(w, req.IncludeTopologyDescription); err != nil {
+			return err
+		}
 	}
 
 	// Tagged fields
@@ -85,6 +93,15 @@ func (req *StreamsGroupDescribeRequest) Read(request *protocol.Request) error {
 	}
 	req.IncludeAuthorizedOperations = includeauthorizedoperations
 
+	// IncludeTopologyDescription (versions: 1+)
+	if req.ApiVersion >= 1 {
+		includetopologydescription, err := protocol.ReadBool(r)
+		if err != nil {
+			return err
+		}
+		req.IncludeTopologyDescription = includetopologydescription
+	}
+
 	// Tagged fields
 	if isRequestFlexible(req.ApiVersion) {
 		rawTaggedFields, err := protocol.ReadRawTaggedFields(r)
@@ -110,6 +127,7 @@ func (req *StreamsGroupDescribeRequest) PrettyPrint() string {
 	}
 
 	fmt.Fprintf(w, "        IncludeAuthorizedOperations: %v\n", req.IncludeAuthorizedOperations)
+	fmt.Fprintf(w, "        IncludeTopologyDescription: %v\n", req.IncludeTopologyDescription)
 
 	return w.String()
 }

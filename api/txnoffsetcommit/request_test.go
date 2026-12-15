@@ -2,6 +2,7 @@ package txnoffsetcommit
 
 import (
 	"bytes"
+	"github.com/google/uuid"
 	"github.com/scholzj/go-kafka-protocol/protocol"
 	"testing"
 )
@@ -12,15 +13,16 @@ func reqPtr[T any](v T) *T { return &v }
 // valid protocol version and checks the re-encoded bytes match.
 func TestTxnOffsetCommitRequestRoundTrip(t *testing.T) {
 	in := &TxnOffsetCommitRequest{
-		TransactionalId: reqPtr("x"),
-		GroupId:         reqPtr("x"),
-		ProducerId:      1,
-		ProducerEpoch:   1,
-		GenerationId:    1,
-		MemberId:        reqPtr("x"),
-		GroupInstanceId: reqPtr("x"),
+		TransactionalId:           reqPtr("x"),
+		GroupId:                   reqPtr("x"),
+		ProducerId:                1,
+		ProducerEpoch:             1,
+		GenerationIdOrMemberEpoch: 1,
+		MemberId:                  reqPtr("x"),
+		GroupInstanceId:           reqPtr("x"),
 		Topics: &[]TxnOffsetCommitRequestTopic{TxnOffsetCommitRequestTopic{
-			Name: reqPtr("x"),
+			Name:    reqPtr("x"),
+			TopicId: uuid.UUID{},
 			Partitions: &[]TxnOffsetCommitRequestTopicPartition{TxnOffsetCommitRequestTopicPartition{
 				PartitionIndex:       1,
 				CommittedOffset:      1,
@@ -34,15 +36,16 @@ func TestTxnOffsetCommitRequestRoundTrip(t *testing.T) {
 	// instance never encodes a null, so this is what actually exercises the null-marker
 	// write/read paths (nullable single structs, nullable arrays, nullable strings/bytes).
 	inNulls := &TxnOffsetCommitRequest{
-		TransactionalId: reqPtr("x"),
-		GroupId:         reqPtr("x"),
-		ProducerId:      1,
-		ProducerEpoch:   1,
-		GenerationId:    1,
-		MemberId:        reqPtr("x"),
-		GroupInstanceId: nil,
+		TransactionalId:           reqPtr("x"),
+		GroupId:                   reqPtr("x"),
+		ProducerId:                1,
+		ProducerEpoch:             1,
+		GenerationIdOrMemberEpoch: 1,
+		MemberId:                  reqPtr("x"),
+		GroupInstanceId:           nil,
 		Topics: &[]TxnOffsetCommitRequestTopic{TxnOffsetCommitRequestTopic{
-			Name: reqPtr("x"),
+			Name:    reqPtr("x"),
+			TopicId: uuid.UUID{},
 			Partitions: &[]TxnOffsetCommitRequestTopicPartition{TxnOffsetCommitRequestTopicPartition{
 				PartitionIndex:       1,
 				CommittedOffset:      1,
@@ -52,7 +55,7 @@ func TestTxnOffsetCommitRequestRoundTrip(t *testing.T) {
 		}},
 	}
 
-	for v := int16(0); v <= 5; v++ {
+	for v := int16(0); v <= 6; v++ {
 		{
 			in.ApiVersion = v
 

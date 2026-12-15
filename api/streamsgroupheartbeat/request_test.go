@@ -108,7 +108,7 @@ func TestStreamsGroupHeartbeatRequestRoundTrip(t *testing.T) {
 		ShutdownApplication:      true,
 	}
 
-	for v := int16(0); v <= 0; v++ {
+	for v := int16(0); v <= 1; v++ {
 		{
 			in.ApiVersion = v
 

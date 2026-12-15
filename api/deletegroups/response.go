@@ -17,6 +17,7 @@ type DeleteGroupsResponse struct {
 type DeleteGroupsResponseResult struct {
 	GroupId         *string // The group id. (versions: 0+)
 	ErrorCode       int16   // The deletion error, or 0 if the deletion succeeded. (versions: 0+)
+	ErrorMessage    *string // The error message, or null if there was no error. (versions: 3+, nullable: 3+)
 	rawTaggedFields *[]protocol.TaggedField
 }
 
@@ -123,6 +124,19 @@ func (res *DeleteGroupsResponse) resultsEncoder(w io.Writer, value DeleteGroupsR
 		return err
 	}
 
+	// ErrorMessage (versions: 3+)
+	if res.ApiVersion >= 3 {
+		if isResponseFlexible(res.ApiVersion) {
+			if err := protocol.WriteNullableCompactString(w, value.ErrorMessage); err != nil {
+				return err
+			}
+		} else {
+			if err := protocol.WriteNullableString(w, value.ErrorMessage); err != nil {
+				return err
+			}
+		}
+	}
+
 	// Tagged fields
 	if isResponseFlexible(res.ApiVersion) {
 		rawTaggedFields := []protocol.TaggedField{}
@@ -161,6 +175,23 @@ func (res *DeleteGroupsResponse) resultsDecoder(r io.Reader) (DeleteGroupsRespon
 		return deletegroupsresponseresult, err
 	}
 	deletegroupsresponseresult.ErrorCode = errorcode
+
+	// ErrorMessage (versions: 3+)
+	if res.ApiVersion >= 3 {
+		if isResponseFlexible(res.ApiVersion) {
+			errormessage, err := protocol.ReadNullableCompactString(r)
+			if err != nil {
+				return deletegroupsresponseresult, err
+			}
+			deletegroupsresponseresult.ErrorMessage = errormessage
+		} else {
+			errormessage, err := protocol.ReadNullableString(r)
+			if err != nil {
+				return deletegroupsresponseresult, err
+			}
+			deletegroupsresponseresult.ErrorMessage = errormessage
+		}
+	}
 
 	// Tagged fields
 	if isResponseFlexible(res.ApiVersion) {
@@ -205,6 +236,12 @@ func (value *DeleteGroupsResponseResult) PrettyPrint() string {
 	}
 
 	fmt.Fprintf(w, "            ErrorCode: %v\n", value.ErrorCode)
+
+	if value.ErrorMessage != nil {
+		fmt.Fprintf(w, "            ErrorMessage: %v\n", *value.ErrorMessage)
+	} else {
+		fmt.Fprintf(w, "            ErrorMessage: nil\n")
+	}
 
 	return w.String()
 }

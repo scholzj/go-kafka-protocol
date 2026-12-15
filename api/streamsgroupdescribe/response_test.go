@@ -104,6 +104,39 @@ func TestStreamsGroupDescribeResponseRoundTrip(t *testing.T) {
 				IsClassic: true,
 			}},
 			AuthorizedOperations: 1,
+			TopologyDescription: &StreamsGroupDescribeResponseGroupTopologyDescription{
+				Subtopologies: &[]StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie{StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologie{
+					SubtopologyId: resPtr("x"),
+					Nodes: &[]StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode{StreamsGroupDescribeResponseGroupTopologyDescriptionSubtopologieNode{
+						Name:         resPtr("x"),
+						NodeType:     1,
+						SourceTopics: &[]string{"x"},
+						SinkTopic:    resPtr("x"),
+						Stores:       &[]string{"x"},
+						Successors:   &[]string{"x"},
+					}},
+				}},
+				GlobalStores: &[]StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore{StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStore{
+					Source: &StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreSource{
+						Name:         resPtr("x"),
+						NodeType:     1,
+						SourceTopics: &[]string{"x"},
+						SinkTopic:    resPtr("x"),
+						Stores:       &[]string{"x"},
+						Successors:   &[]string{"x"},
+					},
+					Processor: &StreamsGroupDescribeResponseGroupTopologyDescriptionGlobalStoreProcessor{
+						Name:         resPtr("x"),
+						NodeType:     1,
+						SourceTopics: &[]string{"x"},
+						SinkTopic:    resPtr("x"),
+						Stores:       &[]string{"x"},
+						Successors:   &[]string{"x"},
+					},
+				}},
+			},
+			TopologyDescriptionStatus: 1,
+			AssignorName:              resPtr("x"),
 		}},
 	}
 
@@ -174,11 +207,14 @@ func TestStreamsGroupDescribeResponseRoundTrip(t *testing.T) {
 				},
 				IsClassic: true,
 			}},
-			AuthorizedOperations: 1,
+			AuthorizedOperations:      1,
+			TopologyDescription:       nil,
+			TopologyDescriptionStatus: 1,
+			AssignorName:              nil,
 		}},
 	}
 
-	for v := int16(0); v <= 0; v++ {
+	for v := int16(0); v <= 1; v++ {
 		{
 			in.ApiVersion = v
 

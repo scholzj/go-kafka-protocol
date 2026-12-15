@@ -84,9 +84,11 @@ import (
 	"github.com/scholzj/go-kafka-protocol/api/sharegroupheartbeat"
 	"github.com/scholzj/go-kafka-protocol/api/streamsgroupdescribe"
 	"github.com/scholzj/go-kafka-protocol/api/streamsgroupheartbeat"
+	"github.com/scholzj/go-kafka-protocol/api/streamsgrouptopologydescriptionupdate"
 	"github.com/scholzj/go-kafka-protocol/api/syncgroup"
 	"github.com/scholzj/go-kafka-protocol/api/txnoffsetcommit"
 	"github.com/scholzj/go-kafka-protocol/api/unregisterbroker"
+	"github.com/scholzj/go-kafka-protocol/api/unregistercontroller"
 	"github.com/scholzj/go-kafka-protocol/api/updatefeatures"
 	"github.com/scholzj/go-kafka-protocol/api/updateraftvoter"
 	"github.com/scholzj/go-kafka-protocol/api/vote"
@@ -96,95 +98,97 @@ import (
 
 // Named constants for every supported Kafka API key.
 const (
-	Produce                      int16 = 0
-	Fetch                        int16 = 1
-	ListOffsets                  int16 = 2
-	Metadata                     int16 = 3
-	OffsetCommit                 int16 = 8
-	OffsetFetch                  int16 = 9
-	FindCoordinator              int16 = 10
-	JoinGroup                    int16 = 11
-	Heartbeat                    int16 = 12
-	LeaveGroup                   int16 = 13
-	SyncGroup                    int16 = 14
-	DescribeGroups               int16 = 15
-	ListGroups                   int16 = 16
-	SaslHandshake                int16 = 17
-	ApiVersions                  int16 = 18
-	CreateTopics                 int16 = 19
-	DeleteTopics                 int16 = 20
-	DeleteRecords                int16 = 21
-	InitProducerId               int16 = 22
-	OffsetForLeaderEpoch         int16 = 23
-	AddPartitionsToTxn           int16 = 24
-	AddOffsetsToTxn              int16 = 25
-	EndTxn                       int16 = 26
-	WriteTxnMarkers              int16 = 27
-	TxnOffsetCommit              int16 = 28
-	DescribeAcls                 int16 = 29
-	CreateAcls                   int16 = 30
-	DeleteAcls                   int16 = 31
-	DescribeConfigs              int16 = 32
-	AlterConfigs                 int16 = 33
-	AlterReplicaLogDirs          int16 = 34
-	DescribeLogDirs              int16 = 35
-	SaslAuthenticate             int16 = 36
-	CreatePartitions             int16 = 37
-	CreateDelegationToken        int16 = 38
-	RenewDelegationToken         int16 = 39
-	ExpireDelegationToken        int16 = 40
-	DescribeDelegationToken      int16 = 41
-	DeleteGroups                 int16 = 42
-	ElectLeaders                 int16 = 43
-	IncrementalAlterConfigs      int16 = 44
-	AlterPartitionReassignments  int16 = 45
-	ListPartitionReassignments   int16 = 46
-	OffsetDelete                 int16 = 47
-	DescribeClientQuotas         int16 = 48
-	AlterClientQuotas            int16 = 49
-	DescribeUserScramCredentials int16 = 50
-	AlterUserScramCredentials    int16 = 51
-	Vote                         int16 = 52
-	BeginQuorumEpoch             int16 = 53
-	EndQuorumEpoch               int16 = 54
-	DescribeQuorum               int16 = 55
-	AlterPartition               int16 = 56
-	UpdateFeatures               int16 = 57
-	Envelope                     int16 = 58
-	FetchSnapshot                int16 = 59
-	DescribeCluster              int16 = 60
-	DescribeProducers            int16 = 61
-	BrokerRegistration           int16 = 62
-	BrokerHeartbeat              int16 = 63
-	UnregisterBroker             int16 = 64
-	DescribeTransactions         int16 = 65
-	ListTransactions             int16 = 66
-	AllocateProducerIds          int16 = 67
-	ConsumerGroupHeartbeat       int16 = 68
-	ConsumerGroupDescribe        int16 = 69
-	ControllerRegistration       int16 = 70
-	GetTelemetrySubscriptions    int16 = 71
-	PushTelemetry                int16 = 72
-	AssignReplicasToDirs         int16 = 73
-	ListConfigResources          int16 = 74
-	DescribeTopicPartitions      int16 = 75
-	ShareGroupHeartbeat          int16 = 76
-	ShareGroupDescribe           int16 = 77
-	ShareFetch                   int16 = 78
-	ShareAcknowledge             int16 = 79
-	AddRaftVoter                 int16 = 80
-	RemoveRaftVoter              int16 = 81
-	UpdateRaftVoter              int16 = 82
-	InitializeShareGroupState    int16 = 83
-	ReadShareGroupState          int16 = 84
-	WriteShareGroupState         int16 = 85
-	DeleteShareGroupState        int16 = 86
-	ReadShareGroupStateSummary   int16 = 87
-	StreamsGroupHeartbeat        int16 = 88
-	StreamsGroupDescribe         int16 = 89
-	DescribeShareGroupOffsets    int16 = 90
-	AlterShareGroupOffsets       int16 = 91
-	DeleteShareGroupOffsets      int16 = 92
+	Produce                               int16 = 0
+	Fetch                                 int16 = 1
+	ListOffsets                           int16 = 2
+	Metadata                              int16 = 3
+	OffsetCommit                          int16 = 8
+	OffsetFetch                           int16 = 9
+	FindCoordinator                       int16 = 10
+	JoinGroup                             int16 = 11
+	Heartbeat                             int16 = 12
+	LeaveGroup                            int16 = 13
+	SyncGroup                             int16 = 14
+	DescribeGroups                        int16 = 15
+	ListGroups                            int16 = 16
+	SaslHandshake                         int16 = 17
+	ApiVersions                           int16 = 18
+	CreateTopics                          int16 = 19
+	DeleteTopics                          int16 = 20
+	DeleteRecords                         int16 = 21
+	InitProducerId                        int16 = 22
+	OffsetForLeaderEpoch                  int16 = 23
+	AddPartitionsToTxn                    int16 = 24
+	AddOffsetsToTxn                       int16 = 25
+	EndTxn                                int16 = 26
+	WriteTxnMarkers                       int16 = 27
+	TxnOffsetCommit                       int16 = 28
+	DescribeAcls                          int16 = 29
+	CreateAcls                            int16 = 30
+	DeleteAcls                            int16 = 31
+	DescribeConfigs                       int16 = 32
+	AlterConfigs                          int16 = 33
+	AlterReplicaLogDirs                   int16 = 34
+	DescribeLogDirs                       int16 = 35
+	SaslAuthenticate                      int16 = 36
+	CreatePartitions                      int16 = 37
+	CreateDelegationToken                 int16 = 38
+	RenewDelegationToken                  int16 = 39
+	ExpireDelegationToken                 int16 = 40
+	DescribeDelegationToken               int16 = 41
+	DeleteGroups                          int16 = 42
+	ElectLeaders                          int16 = 43
+	IncrementalAlterConfigs               int16 = 44
+	AlterPartitionReassignments           int16 = 45
+	ListPartitionReassignments            int16 = 46
+	OffsetDelete                          int16 = 47
+	DescribeClientQuotas                  int16 = 48
+	AlterClientQuotas                     int16 = 49
+	DescribeUserScramCredentials          int16 = 50
+	AlterUserScramCredentials             int16 = 51
+	Vote                                  int16 = 52
+	BeginQuorumEpoch                      int16 = 53
+	EndQuorumEpoch                        int16 = 54
+	DescribeQuorum                        int16 = 55
+	AlterPartition                        int16 = 56
+	UpdateFeatures                        int16 = 57
+	Envelope                              int16 = 58
+	FetchSnapshot                         int16 = 59
+	DescribeCluster                       int16 = 60
+	DescribeProducers                     int16 = 61
+	BrokerRegistration                    int16 = 62
+	BrokerHeartbeat                       int16 = 63
+	UnregisterBroker                      int16 = 64
+	DescribeTransactions                  int16 = 65
+	ListTransactions                      int16 = 66
+	AllocateProducerIds                   int16 = 67
+	ConsumerGroupHeartbeat                int16 = 68
+	ConsumerGroupDescribe                 int16 = 69
+	ControllerRegistration                int16 = 70
+	GetTelemetrySubscriptions             int16 = 71
+	PushTelemetry                         int16 = 72
+	AssignReplicasToDirs                  int16 = 73
+	ListConfigResources                   int16 = 74
+	DescribeTopicPartitions               int16 = 75
+	ShareGroupHeartbeat                   int16 = 76
+	ShareGroupDescribe                    int16 = 77
+	ShareFetch                            int16 = 78
+	ShareAcknowledge                      int16 = 79
+	AddRaftVoter                          int16 = 80
+	RemoveRaftVoter                       int16 = 81
+	UpdateRaftVoter                       int16 = 82
+	InitializeShareGroupState             int16 = 83
+	ReadShareGroupState                   int16 = 84
+	WriteShareGroupState                  int16 = 85
+	DeleteShareGroupState                 int16 = 86
+	ReadShareGroupStateSummary            int16 = 87
+	StreamsGroupHeartbeat                 int16 = 88
+	StreamsGroupDescribe                  int16 = 89
+	DescribeShareGroupOffsets             int16 = 90
+	AlterShareGroupOffsets                int16 = 91
+	DeleteShareGroupOffsets               int16 = 92
+	StreamsGroupTopologyDescriptionUpdate int16 = 93
+	UnregisterController                  int16 = 94
 )
 
 // NewRequestBody returns an empty request body struct for the given API key, ready to be
@@ -369,6 +373,10 @@ func NewRequestBody(apiKey int16) (protocol.RequestBody, bool) {
 		return &altersharegroupoffsets.AlterShareGroupOffsetsRequest{}, true
 	case 92:
 		return &deletesharegroupoffsets.DeleteShareGroupOffsetsRequest{}, true
+	case 93:
+		return &streamsgrouptopologydescriptionupdate.StreamsGroupTopologyDescriptionUpdateRequest{}, true
+	case 94:
+		return &unregistercontroller.UnregisterControllerRequest{}, true
 	default:
 		return nil, false
 	}
@@ -556,6 +564,10 @@ func NewResponseBody(apiKey int16) (protocol.ResponseBody, bool) {
 		return &altersharegroupoffsets.AlterShareGroupOffsetsResponse{}, true
 	case 92:
 		return &deletesharegroupoffsets.DeleteShareGroupOffsetsResponse{}, true
+	case 93:
+		return &streamsgrouptopologydescriptionupdate.StreamsGroupTopologyDescriptionUpdateResponse{}, true
+	case 94:
+		return &unregistercontroller.UnregisterControllerResponse{}, true
 	default:
 		return nil, false
 	}
@@ -743,6 +755,10 @@ func Name(apiKey int16) string {
 		return "AlterShareGroupOffsets"
 	case 92:
 		return "DeleteShareGroupOffsets"
+	case 93:
+		return "StreamsGroupTopologyDescriptionUpdate"
+	case 94:
+		return "UnregisterController"
 	default:
 		return "Unknown"
 	}
@@ -783,7 +799,7 @@ func VersionRange(apiKey int16) (minVersion int16, maxVersion int16, ok bool) {
 	case 17:
 		return 0, 1, true
 	case 18:
-		return 0, 4, true
+		return 0, 5, true
 	case 19:
 		return 2, 7, true
 	case 20:
@@ -803,7 +819,7 @@ func VersionRange(apiKey int16) (minVersion int16, maxVersion int16, ok bool) {
 	case 27:
 		return 1, 2, true
 	case 28:
-		return 0, 5, true
+		return 0, 6, true
 	case 29:
 		return 1, 3, true
 	case 30:
@@ -831,7 +847,7 @@ func VersionRange(apiKey int16) (minVersion int16, maxVersion int16, ok bool) {
 	case 41:
 		return 1, 3, true
 	case 42:
-		return 0, 2, true
+		return 0, 3, true
 	case 43:
 		return 0, 2, true
 	case 44:
@@ -923,14 +939,18 @@ func VersionRange(apiKey int16) (minVersion int16, maxVersion int16, ok bool) {
 	case 87:
 		return 0, 1, true
 	case 88:
-		return 0, 0, true
+		return 0, 1, true
 	case 89:
-		return 0, 0, true
+		return 0, 1, true
 	case 90:
 		return 0, 1, true
 	case 91:
 		return 0, 0, true
 	case 92:
+		return 0, 0, true
+	case 93:
+		return 0, 0, true
+	case 94:
 		return 0, 0, true
 	default:
 		return 0, 0, false
